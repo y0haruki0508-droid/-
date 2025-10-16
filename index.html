@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自動ペアリングツール</title>
+    <!-- Interフォントの読み込み -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSSの読み込み -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .card {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transform: translateY(0);
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        }
+        .card:hover {
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+        }
+        .pair-item {
+            animation: fadeIn 0.5s ease-out;
+        }
+        .pair-item:nth-child(even) {
+            background-color: #f0f9ff; /* Light blue for alternating pairs */
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-md bg-white card rounded-2xl p-6 md:p-8">
+
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">
+            ランダムペアリングメーカー
+        </h1>
+        <p class="text-center text-gray-500 mb-6">
+            「はる、なな、ゆじ、かー、あん、つー」の6名をペアに分けます。
+        </p>
+
+        <!-- メンバー表示エリア -->
+        <div class="mb-6 p-4 bg-gray-50 rounded-lg text-sm text-gray-600 border border-gray-200">
+            <span class="font-semibold text-gray-700">メンバー:</span>
+            <span id="memberList">はる、なな、ゆじ、かー、あん、つー</span>
+        </div>
+
+        <!-- チーム分け実行ボタン -->
+        <button id="generateButton" 
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl 
+                       transition duration-200 ease-in-out transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50">
+            🎲 ペアを自動生成する
+        </button>
+
+        <!-- 結果表示エリア -->
+        <div class="mt-8">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">
+                最新のチーム分け結果
+            </h2>
+            <div id="results" class="space-y-3">
+                <p class="text-gray-400 text-center py-4" id="initialMessage">
+                    上のボタンを押してペアを生成してください。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. メンバーリスト
+        const members = ["はる", "なな", "ゆじ", "かー", "あん", "つー"];
+        
+        // 2. DOM要素の取得
+        const generateButton = document.getElementById('generateButton');
+        const resultsContainer = document.getElementById('results');
+
+        // Fisher-Yates (Knuth) シャッフルアルゴリズム
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            let tempArray = [...array]; // 元の配列を破壊しないようにコピー
+            
+            // 要素が残っている限り繰り返す
+            while (currentIndex !== 0) {
+                // 残りの要素からランダムに1つ選ぶ
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                
+                // 現在の要素とランダムに選んだ要素を入れ替える
+                [tempArray[currentIndex], tempArray[randomIndex]] = [
+                    tempArray[randomIndex], tempArray[currentIndex]];
+            }
+            return tempArray;
+        }
+
+        // 3. ペアを生成する関数
+        function generatePairs() {
+            // シャッフルされたメンバーリストを取得
+            const shuffledMembers = shuffle(members);
+            const pairs = [];
+            
+            // 2人ずつ取り出してペアにする
+            for (let i = 0; i < shuffledMembers.length; i += 2) {
+                // 常に2人いることを前提とする（今回は6人固定なので安全）
+                if (shuffledMembers[i + 1]) {
+                    pairs.push([shuffledMembers[i], shuffledMembers[i + 1]]);
+                } else {
+                    // 奇数人数の場合（今回は発生しない）
+                    pairs.push([shuffledMembers[i]]); 
+                }
+            }
+            return pairs;
+        }
+
+        // 4. 結果を画面に表示する関数
+        function displayResults(pairs) {
+            // 既存の結果をクリア
+            resultsContainer.innerHTML = '';
+            
+            pairs.forEach((pair, index) => {
+                const pairElement = document.createElement('div');
+                pairElement.classList.add('pair-item', 'p-4', 'rounded-lg', 'border', 'border-gray-200', 'flex', 'items-center');
+                
+                // アイコン
+                const icon = '<span class="text-xl mr-3 text-indigo-500">🤝</span>';
+
+                // ペアのテキスト (例: ペア 1: はる & ゆじ)
+                let pairText = '';
+                if (pair.length === 2) {
+                    pairText = `${pair[0]} & ${pair[1]}`;
+                } else {
+                    pairText = `${pair[0]} (お一人様)`;
+                }
+                
+                pairElement.innerHTML = `
+                    ${icon}
+                    <div class="flex-grow">
+                        <span class="font-bold text-gray-800 mr-2">ペア ${index + 1}:</span>
+                        <span class="text-lg text-indigo-700">${pairText}</span>
+                    </div>
+                `;
+                
+                resultsContainer.appendChild(pairElement);
+            });
+        }
+
+        // 5. ボタンクリックイベントの設定
+        generateButton.addEventListener('click', () => {
+            // ペアを生成
+            const newPairs = generatePairs();
+            
+            // 結果を表示
+            displayResults(newPairs);
+
+            // ボタンにアニメーションフィードバックを追加
+            generateButton.classList.add('animate-pulse');
+            setTimeout(() => {
+                generateButton.classList.remove('animate-pulse');
+            }, 300);
+        });
+
+        // ページロード時の初期メッセージを消す処理はdisplayResults内で行われるため不要
+
+    </script>
+</body>
+</html>
+
